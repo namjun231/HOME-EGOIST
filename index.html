@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EGOIST PRO</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron&display=swap');
+
+        body {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            background: radial-gradient(circle at top, #0f172a, #020617);
+            color: white;
+            text-align: center;
+        }
+
+        .header {
+            font-size: 24px;
+            margin: 15px;
+            color: #38bdf8;
+            text-shadow: 0 0 10px #38bdf8;
+        }
+
+        .box {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid #38bdf8;
+            box-shadow: 0 0 15px #38bdf8;
+            border-radius: 15px;
+            padding: 20px;
+            width: 90%;
+            max-width: 320px;
+            margin: 40px auto;
+        }
+
+        input {
+            width: 95%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            padding: 8px 12px;
+            margin: 3px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Orbitron';
+        }
+
+        .loginBtn {
+            background: #38bdf8;
+            box-shadow: 0 0 10px #38bdf8;
+        }
+
+        .check {
+            background: #22c55e;
+        }
+
+        .delete {
+            background: #ef4444;
+        }
+
+        .logout {
+            background: #facc15;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            min-width: 600px;
+            margin: auto;
+            border-collapse: collapse;
+            box-shadow: 0 0 10px #38bdf8;
+        }
+
+        th,
+        td {
+            border: 1px solid #334155;
+            padding: 8px;
+        }
+
+        th {
+            background: #020617;
+            color: #38bdf8;
+        }
+
+        .log-container {
+            display: grid;
+            gap: 10px;
+            margin: 10px;
+        }
+
+        .log-box {
+            padding: 10px;
+            border-radius: 10px;
+            text-align: left;
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid;
+        }
+
+        .login-log {
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px #38bdf8;
+        }
+
+        .check-log {
+            border-color: #22c55e;
+            box-shadow: 0 0 10px #22c55e;
+        }
+
+        .remove-log {
+            border-color: #ef4444;
+            box-shadow: 0 0 10px #ef4444;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">⚡ EGOIST TEAM ⚡</div>
+
+    <div id="loginBox" class="box">
+        <h3>LOGIN</h3>
+        <input id="username" placeholder="USERNAME">
+        <input id="password" type="password" placeholder="PASSWORD">
+        <button class="loginBtn" onclick="login()">ENTER</button>
+    </div>
+
+    <div id="mainBox" class="hidden">
+
+        <div class="top">
+            <span id="userDisplay"></span>
+            <div>
+                <button id="clearBtn" onclick="clearLogs()" style="background:#ef4444;">🗑</button>
+                <button class="logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table id="table"></table>
+        </div>
+
+        <h3>📂 LOG SYSTEM</h3>
+
+        <div class="log-container">
+            <div class="log-box login-log">
+                🔐 LOGIN
+                <div id="logLogin"></div>
+            </div>
+
+            <div class="log-box check-log">
+                🟢 CHECK-IN
+                <div id="logCheck"></div>
+            </div>
+
+            <div class="log-box remove-log">
+                🔴 REMOVE
+                <div id="logRemove"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ===== CONFIG =====
+        const users = ["xOSIRISx", "Se3keR", "Namjun", "Dikzy", "Dominican", "Folk"];
+        const PASSWORD = "EGO123";
+
+        // ===== DATA =====
+        function getData() {
+            return JSON.parse(localStorage.getItem("data")) || {};
+        }
+
+        function saveData(data) {
+            localStorage.setItem("data", JSON.stringify(data));
+        }
+
+        function createDays() {
+            return [false, false, false, false, false, false];
+        }
+
+        function getDays() {
+            return ["D1", "D2", "D3", "D4", "D5", "D6"];
+        }
+
+        function time() {
+            return new Date().toLocaleString();
+        }
+
+        // ===== LOGIN =====
+        function login() {
+            let name = username.value.trim();
+            let pass = password.value.trim();
+
+            if (users.includes(name) && pass === PASSWORD) {
+                localStorage.setItem("currentUser", name);
+
+                loginBox.classList.add("hidden");
+                mainBox.classList.remove("hidden");
+
+                userDisplay.innerText = "👤 " + name;
+
+                addLog("login", `🔐 ${name} LOGIN | ${time()}`);
+
+                loadTable();
+                loadLogs();
+            } else {
+                alert("ACCESS DENIED");
+            }
+        }
+
+        function logout() {
+            let u = localStorage.getItem("currentUser");
+
+            addLog("login", `🚪 ${u} LOGOUT | ${time()}`);
+
+            localStorage.removeItem("currentUser");
+            location.reload();
+        }
+
+        // ===== TABLE =====
+        function loadTable() {
+            let data = getData();
+
+            let html = "<tr><th>PLAYER</th>";
+            getDays().forEach(d => html += `<th>${d}</th>`);
+            html += "</tr>";
+
+            users.forEach(name => {
+
+                // 🔥 แยกข้อมูลแต่ละคนจริง
+                if (!data[name]) data[name] = createDays();
+
+                html += `<tr><td>${name}</td>`;
+
+                data[name].forEach((checked, i) => {
+
+                    html += `
+      <td>
+        ${checked ? "🟢" : "🔴"}<br>
+        <button class="check" onclick="checkIn('${name}',${i})">✔</button>
+        <button class="delete" onclick="removeCheck('${name}',${i})">✖</button>
+      </td>`;
+                });
+
+                html += "</tr>";
+            });
+
+            saveData(data);
+            table.innerHTML = html;
+        }
+
+        // ===== CHECK =====
+        function checkIn(name, i) {
+            let data = getData();
+
+            let newArr = [...(data[name] || createDays())];
+            newArr[i] = true;
+
+            data[name] = newArr;
+
+            saveData(data);
+
+            addLog("check", `🟢 ${name} ➡️ D${i + 1} | ${time()}`);
+
+            loadTable();
+            loadLogs();
+        }
+
+        // ===== REMOVE =====
+        function removeCheck(name, i) {
+            let data = getData();
+
+            let newArr = [...(data[name] || createDays())];
+            newArr[i] = false;
+
+            data[name] = newArr;
+
+            saveData(data);
+
+            addLog("remove", `🔴 ${name} ➡️ D${i + 1} | ${time()}`);
+
+            loadTable();
+            loadLogs();
+        }
+
+        // ===== LOG =====
+        function addLog(type, text) {
+            let logs = JSON.parse(localStorage.getItem("logs")) || [];
+
+            logs.unshift({ type, text });
+
+            localStorage.setItem("logs", JSON.stringify(logs));
+        }
+
+        function loadLogs() {
+            let logs = JSON.parse(localStorage.getItem("logs")) || [];
+
+            logLogin.innerHTML = "";
+            logCheck.innerHTML = "";
+            logRemove.innerHTML = "";
+
+            logs.forEach(l => {
+                if (l.type === "login") logLogin.innerHTML += `<div>${l.text}</div>`;
+                if (l.type === "check") logCheck.innerHTML += `<div>${l.text}</div>`;
+                if (l.type === "remove") logRemove.innerHTML += `<div>${l.text}</div>`;
+            });
+        }
+
+        // ===== CLEAR LOG =====
+        function clearLogs() {
+            if (confirm("Clear all logs?")) {
+                localStorage.removeItem("logs");
+                loadLogs();
+            }
+        }
+
+        // ===== AUTO REFRESH =====
+        setInterval(() => {
+            if (!localStorage.getItem("currentUser")) return;
+
+            loadTable();
+            loadLogs();
+        }, 1000);
+
+        // Firebase config
+        const db = firebase.firestore();
+
+        // อ่านข้อมูล
+        db.collection("checkin").doc("userName").get().then(doc => {
+            if (doc.exists) {
+                console.log(doc.data());
+            }
+        });
+
+        // เขียนข้อมูล
+        db.collection("checkin").doc("userName").set({ D1: true, D2: false });
+
+    </script>
+
+    <script>
+        window.location.href = "ego.html";
+    </script>
+
+
+
+</body>
+
+</html>
